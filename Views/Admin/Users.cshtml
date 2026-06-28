@@ -1,0 +1,136 @@
+@model List<JobPortal.Models.ViewModels.UserManagementViewModel>
+@{
+    ViewData["Title"] = "User Management";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold mb-0">User Management</h4>
+    <div class="text-muted">Total: <strong>@Model.Count</strong> users</div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white border-0 pt-4 pb-3">
+        <div class="row g-2">
+            <div class="col-md-4">
+                <input type="text" id="searchInput" class="form-control"
+                       placeholder="Search by name or email..." onkeyup="filterTable()" />
+            </div>
+            <div class="col-md-3">
+                <select id="roleFilter" class="form-select" onchange="filterTable()">
+                    <option value="">All Roles</option>
+                    <option value="Admin">Admin</option>
+                    <option value="Employer">Employer</option>
+                    <option value="JobSeeker">Job Seeker</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select id="statusFilter" class="form-select" onchange="filterTable()">
+                    <option value="">All Status</option>
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" id="usersTable">
+            <thead class="table-light">
+                <tr>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Joined</th>
+                    <th>Last Login</th>
+                    <th>Jobs / Apps</th>
+                    <th class="text-center">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@user.FullName</div>
+                            <div class="text-muted small">@user.Email</div>
+                        </td>
+                        <td>
+                            <span class="badge @(user.Role == "Admin" ? "bg-danger" :
+                                               user.Role == "Employer" ? "bg-info" : "bg-primary")">
+                                @user.Role
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge @(user.IsActive ? "bg-success" : "bg-secondary")">
+                                @(user.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </td>
+                        <td class="small text-muted">@user.CreatedAt.ToString("MMM dd, yyyy")</td>
+                        <td class="small text-muted">
+                            @(user.LastLoginAt.HasValue ? user.LastLoginAt.Value.ToString("MMM dd, yyyy") : "Never")
+                        </td>
+                        <td class="small">@user.JobCount / @user.ApplicationCount</td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm">
+                                <a asp-action="EditUser" asp-controller="Admin"
+                                   asp-route-id="@user.Id" class="btn btn-outline-primary">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form asp-action="ToggleUserStatus" asp-controller="Admin"
+                                      method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@user.Id" />
+                                    <button class="btn btn-outline-warning" title="Toggle Status"
+                                            onclick="return confirm('Toggle this user\'s status?')">
+                                        <i class="bi bi-toggle-on"></i>
+                                    </button>
+                                </form>
+                                <form asp-action="DeleteUser" asp-controller="Admin"
+                                      method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@user.Id" />
+                                    <button class="btn btn-outline-danger"
+                                            onclick="return confirm('Permanently delete this user? This cannot be undone.')">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function filterTable() {
+        const search = document.getElementById('searchInput').value.toLowerCase();
+        const role = document.getElementById('roleFilter').value.toLowerCase();
+        const status = document.getElementById('statusFilter').value.toLowerCase();
+
+        document.querySelectorAll('#usersTable tbody tr').forEach(row => {
+            const text = row.textContent.toLowerCase();
+            const matchSearch = text.includes(search);
+            const matchRole = !role || text.includes(role);
+            const matchStatus = !status || text.includes(status);
+            row.style.display = (matchSearch && matchRole && matchStatus) ? '' : 'none';
+        });
+    }
+</script>
+}
